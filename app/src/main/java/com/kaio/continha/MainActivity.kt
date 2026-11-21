@@ -3,15 +3,20 @@ package com.kaio.continha
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -48,6 +53,13 @@ fun Tela(vm: ContaViewModel = viewModel()) {
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Text("Continha", style = MaterialTheme.typography.headlineMedium)
 
+        Spacer(Modifier.height(8.dp))
+
+        Text(
+            "Saldo: R$ ${"%.2f".format(vm.saldo)}",
+            style = MaterialTheme.typography.titleLarge
+        )
+
         Spacer(Modifier.height(16.dp))
 
         OutlinedTextField(
@@ -81,6 +93,21 @@ fun Tela(vm: ContaViewModel = viewModel()) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Adicionar")
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        LazyColumn(modifier = Modifier.fillMaxWidth()) {
+            items(vm.lancamentos) { lancamento ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(lancamento.descricao)
+                    Text("R$ ${"%.2f".format(lancamento.valor)}")
+                }
+                HorizontalDivider()
+            }
         }
     }
 }
