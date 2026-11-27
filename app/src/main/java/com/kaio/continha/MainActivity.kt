@@ -24,6 +24,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.tooling.preview.Preview
+import com.kaio.continha.ui.theme.ContinhaTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +40,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            ContinhaTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     Tela()
                 }
@@ -119,5 +121,13 @@ fun Tela(vm: ContaViewModel = viewModel()) {
                 HorizontalDivider()
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun TelaPreview() {
+    ContinhaTheme {
+        Tela()
     }
 }
