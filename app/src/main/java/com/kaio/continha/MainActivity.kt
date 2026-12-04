@@ -1,133 +1,108 @@
 package com.kaio.continha
 
+import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.tooling.preview.Preview
-import com.kaio.continha.ui.theme.ContinhaTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.viewModels
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
+
+    private val viewModel: ContaViewModel by viewModels()
+    private var categoriasAtuais = listOf<Categoria>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            ContinhaTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    Tela()
-                }
+        setContentView(R.layout.activity_main)
+
+        val saldo = findViewById<TextView>(R.id.saldo)
+        val lista = findViewById<RecyclerView>(R.id.lista)
+        val filtro = findViewById<Spinner>(R.id.filtro)
+
+        val adapter = LancamentoAdapter { viewModel.remover(it) }
+        lista.layoutManager = LinearLayoutManager(this)
+        lista.adapter = adapter
+
+        findViewById<Button>(R.id.novaDespesa).setOnClickListener { dialogDespesa() }
+        findViewById<Button>(R.id.novaCategoria).setOnClickListener { dialogCategoria() }
+        findViewById<Button>(R.id.relatorio).setOnClickListener {
+            startActivity(Intent(this, RelatorioActivity::class.java))
+        }
+
+        viewModel.lancamentos.observe(this) { adapter.atualizar(it) }
+        viewModel.saldo.observe(this) { saldo.text = "Saldo: R$ %.2f".format(it) }
+        viewModel.erro.observe(this) { msg ->
+            if (msg != null) Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        }
+        viewModel.categorias.observe(this) { cats ->
+            categoriasAtuais = cats
+            val nomes = listOf("Todas") + cats.map { it.nome }
+            filtro.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, nomes)
+        }
+
+        filtro.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                viewModel.filtrar(if (position == 0) null else categoriasAtuais[position - 1].id)
             }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
+
+        viewModel.carregar()
     }
-}
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun Tela(vm: ContaViewModel = viewModel()) {
-    var descricao by remember { mutableStateOf("") }
-    var valor by remember { mutableStateOf("") }
+    override fun onResume() {
+        super.onResume()
+        viewModel.carregar()
+    }
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Continha", style = MaterialTheme.typography.headlineMedium)
+    private fun dialogDespesa() {
+        val view = layoutInflater.inflate(R.layout.dialog_despesa, null)
+        val descricao = view.findViewById<EditText>(R.id.descricao)
+        val valor = view.findViewById<EditText>(R.id.valor)
+        val categoria = view.findViewById<Spinner>(R.id.categoria)
 
-        Spacer(Modifier.height(8.dp))
+        val nomes = listOf("Sem categoria") + categoriasAtuais.map { it.nome }
+        categoria.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, nomes)
 
-        Text(
-            "Saldo: R$ ${"%.2f".format(vm.saldo)}",
-            style = MaterialTheme.typography.titleLarge
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        OutlinedTextField(
-            value = descricao,
-            onValueChange = { descricao = it },
-            label = { Text("Descrição") },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = valor,
-            onValueChange = { valor = it },
-            label = { Text("Valor (use - para gasto)") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Button(
-            onClick = {
-                val v = valor.replace(",", ".").toDoubleOrNull()
-                if (v != null) {
-                    vm.adicionar(descricao, v)
-                    descricao = ""
-                    valor = ""
+        AlertDialog.Builder(this)
+            .setTitle("Nova despesa")
+            .setView(view)
+            .setPositiveButton("Adicionar") { _, _ ->
+                val v = valor.text.toString().replace(",", ".").toDoubleOrNull()
+                if (v == null) {
+                    Toast.makeText(this, "Valor inválido", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
                 }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Adicionar")
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        LazyColumn(modifier = Modifier.fillMaxWidth()) {
-            items(vm.lancamentos) { lancamento ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(lancamento.descricao)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("R$ ${"%.2f".format(lancamento.valor)}")
-                        Spacer(Modifier.width(8.dp))
-                        TextButton(onClick = { vm.remover(lancamento) }) {
-                            Text("X")
-                        }
-                    }
-                }
-                HorizontalDivider()
+                val pos = categoria.selectedItemPosition
+                val categoriaId = if (pos == 0) null else categoriasAtuais[pos - 1].id
+                viewModel.adicionar(descricao.text.toString(), v, categoriaId)
             }
-        }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
-}
 
-@Preview(showBackground = true)
-@Composable
-fun TelaPreview() {
-    ContinhaTheme {
-        Tela()
+    private fun dialogCategoria() {
+        val view = layoutInflater.inflate(R.layout.dialog_categoria, null)
+        val nome = view.findViewById<EditText>(R.id.nome)
+
+        AlertDialog.Builder(this)
+            .setTitle("Nova categoria")
+            .setView(view)
+            .setPositiveButton("Adicionar") { _, _ ->
+                viewModel.adicionarCategoria(nome.text.toString())
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 }
