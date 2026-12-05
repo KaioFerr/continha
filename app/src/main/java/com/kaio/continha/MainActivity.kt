@@ -7,6 +7,7 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -37,6 +38,11 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.novaCategoria).setOnClickListener { dialogCategoria() }
         findViewById<Button>(R.id.relatorio).setOnClickListener {
             startActivity(Intent(this, RelatorioActivity::class.java))
+        }
+        findViewById<ImageButton>(R.id.sair).setOnClickListener {
+            Sessao.token = null
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
         }
 
         viewModel.lancamentos.observe(this) { adapter.atualizar(it) }

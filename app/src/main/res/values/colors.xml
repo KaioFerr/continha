@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#16A34A</color>
+    <color name="brand_dark">#0E7A38</color>
+    <color name="on_brand">#FFFFFF</color>
+    <color name="bg">#EAF7EF</color>
+    <color name="card">#FFFFFF</color>
+    <color name="ink">#0F1A14</color>
+    <color name="muted">#6B7280</color>
+    <color name="entrada">#15803D</color>
+    <color name="saida">#DC2626</color>
+</resources>

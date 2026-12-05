@@ -3,7 +3,7 @@ package com.kaio.continha
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
+import android.widget.ImageButton
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
@@ -22,7 +22,7 @@ class LancamentoAdapter(
         val descricao: TextView = view.findViewById(R.id.descricao)
         val categoria: TextView = view.findViewById(R.id.categoria)
         val valor: TextView = view.findViewById(R.id.valor)
-        val remover: Button = view.findViewById(R.id.remover)
+        val remover: ImageButton = view.findViewById(R.id.remover)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
