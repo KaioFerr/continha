@@ -2,6 +2,12 @@
 
 Um app simples para organizar despesas do dia a dia. Projeto feito como trabalho de faculdade, usando Kotlin e componentes tradicionais do Android.
 
+
+
+https://github.com/user-attachments/assets/f3b8df3b-84dc-4ccd-9b1e-5faa41f35c9f
+
+
+
 ## O que dá para fazer
 
 - Entrar com uma conta
