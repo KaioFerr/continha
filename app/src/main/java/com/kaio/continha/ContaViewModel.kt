@@ -29,16 +29,24 @@ class ContaViewModel : ViewModel() {
     val erro: LiveData<String?> = _erro
 
     fun carregar() = viewModelScope.launch {
-        val token = Sessao.token ?: return@launch
+        val token = Sessao.token
+        if (token == null) {
+            _erro.value = "Faça login para carregar seus dados"
+            return@launch
+        }
+        _erro.value = null
         try {
             val (lista, cats) = withContext(Dispatchers.IO) {
                 Api.listar(token) to Api.listarCategorias(token)
             }
-            todos = lista
+            todos = lista.map { lancamento ->
+                val categoria = cats.firstOrNull { it.id == lancamento.categoriaId }
+                lancamento.copy(categoriaNome = lancamento.categoriaNome ?: categoria?.nome)
+            }
             _categorias.value = cats
             publicar()
         } catch (e: Exception) {
-            _erro.value = "Não foi possível carregar"
+            _erro.value = "Não foi possível carregar os dados. Verifique sua conexão e tente novamente."
         }
     }
 
@@ -85,9 +93,10 @@ class ContaViewModel : ViewModel() {
         _saldo.value = todos.sumOf { it.valor }
 
         _relatorio.value = todos
-            .filter { it.valor < 0 }
             .groupBy { it.categoriaNome ?: "Sem categoria" }
-            .map { (categoria, itens) -> ItemRelatorio(categoria, itens.sumOf { -it.valor }) }
+            .map { (categoria, itens) ->
+                ItemRelatorio(categoria, itens.sumOf { kotlin.math.abs(it.valor) })
+            }
             .sortedByDescending { it.total }
     }
 }
